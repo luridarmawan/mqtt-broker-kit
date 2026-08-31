@@ -6,6 +6,8 @@ The test suite and the playground are broker-agnostic — both can be pointed at
 
 `mosquitto.conf` is **never written by hand**. It is regenerated on every container start by `scripts/entrypoint.sh` from the `.env` variables, so `.env` stays the single source of truth.
 
+![Screen Shot](docs/screenshot.png)
+
 ## Layout
 
 ```

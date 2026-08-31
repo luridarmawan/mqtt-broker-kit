@@ -1,0 +1,8 @@
+# configuration holding credentials
+.env
+
+# broker runtime data; the folders themselves stay tracked via .gitkeep
+data/*
+!data/.gitkeep
+log/*
+!log/.gitkeep

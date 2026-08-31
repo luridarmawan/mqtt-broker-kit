@@ -1,0 +1,71 @@
+services:
+  mosquitto:
+    image: ${MOSQUITTO_IMAGE:-eclipse-mosquitto:latest}
+    container_name: ${CONTAINER_NAME:-mosquitto}
+    restart: ${RESTART_POLICY:-unless-stopped}
+    # Custom entrypoint: generates mosquitto.conf + the password file from .env
+    entrypoint: ["/bin/sh", "/opt/scripts/entrypoint.sh"]
+    environment:
+      TZ: ${TZ:-Asia/Jakarta}
+      MQTT_PORT: ${MQTT_PORT:-1883}
+      MQTT_WS_ENABLE: ${MQTT_WS_ENABLE:-false}
+      MQTT_WS_PORT: ${MQTT_WS_PORT:-9001}
+      MQTT_ALLOW_ANONYMOUS: ${MQTT_ALLOW_ANONYMOUS:-false}
+      MQTT_USERNAME: ${MQTT_USERNAME:-}
+      MQTT_PASSWORD: ${MQTT_PASSWORD:-}
+      MQTT_EXTRA_USERS: ${MQTT_EXTRA_USERS:-}
+      MQTT_PERSISTENCE: ${MQTT_PERSISTENCE:-true}
+      MQTT_PERSISTENCE_INTERVAL: ${MQTT_PERSISTENCE_INTERVAL:-1800}
+      MQTT_AUTOSAVE_ON_CHANGES: ${MQTT_AUTOSAVE_ON_CHANGES:-false}
+      MQTT_MAX_CONNECTIONS: ${MQTT_MAX_CONNECTIONS:--1}
+      MQTT_MAX_QUEUED_MESSAGES: ${MQTT_MAX_QUEUED_MESSAGES:-1000}
+      MQTT_MESSAGE_SIZE_LIMIT: ${MQTT_MESSAGE_SIZE_LIMIT:-0}
+      MQTT_MAX_KEEPALIVE: ${MQTT_MAX_KEEPALIVE:-65535}
+      MQTT_RETAIN_AVAILABLE: ${MQTT_RETAIN_AVAILABLE:-true}
+      MQTT_LOG_TYPES: ${MQTT_LOG_TYPES:-error warning notice information}
+      MQTT_LOG_TO_FILE: ${MQTT_LOG_TO_FILE:-false}
+      MQTT_LOG_TIMESTAMP_FORMAT: ${MQTT_LOG_TIMESTAMP_FORMAT:-%Y-%m-%dT%H:%M:%S}
+    ports:
+      - "${MQTT_BIND_IP:-0.0.0.0}:${MQTT_PORT:-1883}:${MQTT_PORT:-1883}/tcp"
+      - "${MQTT_BIND_IP:-0.0.0.0}:${MQTT_WS_PORT:-9001}:${MQTT_WS_PORT:-9001}/tcp"
+    volumes:
+      - ./scripts:/opt/scripts:ro   # entrypoint + healthcheck
+      - ./data:/mosquitto/data      # persistence DB (mosquitto.db)
+      - ./log:/mosquitto/log        # log file (when MQTT_LOG_TO_FILE=true)
+    healthcheck:
+      test: ["CMD", "/bin/sh", "/opt/scripts/healthcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    stop_grace_period: 15s
+    logging:
+      driver: json-file
+      options:
+        max-size: "${LOG_MAX_SIZE:-10m}"
+        max-file: "${LOG_MAX_FILE:-3}"
+
+  playground:
+    image: ${NGINX_IMAGE:-nginx:1.29-alpine}
+    container_name: ${CONTAINER_NAME:-mosquitto}-playground
+    restart: ${RESTART_POLICY:-unless-stopped}
+    environment:
+      TZ: ${TZ:-Asia/Jakarta}
+    ports:
+      - "${PLAYGROUND_BIND_IP:-0.0.0.0}:${PLAYGROUND_PORT:-8080}:80/tcp"
+    volumes:
+      - ./playground:/usr/share/nginx/html:ro
+      - ./playground/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/index.html"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    depends_on:
+      - mosquitto
+    logging:
+      driver: json-file
+      options:
+        max-size: "${LOG_MAX_SIZE:-10m}"
+        max-file: "${LOG_MAX_FILE:-3}"

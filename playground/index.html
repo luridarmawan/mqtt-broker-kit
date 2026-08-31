@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MQTT Playground</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📡</text></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="dot" id="statusDot" data-state="offline"></span>
+    <strong>MQTT Playground</strong>
+    <span class="muted" id="statusText">disconnected</span>
+  </div>
+  <div class="counters">
+    <span title="messages received">RX <b id="cntRx">0</b></span>
+    <span title="messages sent">TX <b id="cntTx">0</b></span>
+    <span class="muted" id="brokerLabel"></span>
+  </div>
+</header>
+
+<main>
+  <!-- ================= LEFT COLUMN: CONNECTION ================= -->
+  <section class="col col-left">
+    <div class="card">
+      <h2>Connection</h2>
+
+      <label>Preset
+        <select id="preset">
+          <option value="">— choose a preset —</option>
+        </select>
+      </label>
+
+      <div class="row">
+        <label class="w-30">Protocol
+          <select id="protocol">
+            <option value="ws">ws://</option>
+            <option value="wss">wss://</option>
+          </select>
+        </label>
+        <label class="w-50">Host
+          <input id="host" type="text" placeholder="localhost" autocomplete="off">
+        </label>
+        <label class="w-20">Port
+          <input id="port" type="number" min="1" max="65535" placeholder="9001">
+        </label>
+      </div>
+
+      <label>Path
+        <input id="path" type="text" placeholder="/mqtt" autocomplete="off">
+      </label>
+
+      <div class="row">
+        <label class="w-70">Client ID
+          <input id="clientId" type="text" autocomplete="off">
+        </label>
+        <button id="btnNewId" class="ghost w-30" type="button" title="Generate a random client ID">random</button>
+      </div>
+
+      <div class="row">
+        <label class="w-50">Username
+          <input id="username" type="text" autocomplete="off">
+        </label>
+        <label class="w-50">Password
+          <input id="password" type="password" autocomplete="off">
+        </label>
+      </div>
+
+      <details id="advanced">
+        <summary>Advanced options</summary>
+
+        <div class="row">
+          <label class="w-50">MQTT version
+            <select id="protocolVersion">
+              <option value="4">3.1.1</option>
+              <option value="5">5.0</option>
+              <option value="3">3.1</option>
+            </select>
+          </label>
+          <label class="w-50">Keepalive (seconds)
+            <input id="keepalive" type="number" min="0" max="65535" value="60">
+          </label>
+        </div>
+
+        <div class="row">
+          <label class="check w-50">
+            <input id="cleanSession" type="checkbox" checked> Clean session
+          </label>
+          <label class="check w-50">
+            <input id="autoReconnect" type="checkbox"> Auto-reconnect
+          </label>
+        </div>
+
+        <h3>Last Will &amp; Testament</h3>
+        <p class="hint">The message the broker publishes if this client disconnects unexpectedly.
+          Useful for testing offline-device detection.</p>
+        <label>Will topic
+          <input id="willTopic" type="text" placeholder="leave empty to disable" autocomplete="off">
+        </label>
+        <label>Will payload
+          <input id="willPayload" type="text" autocomplete="off">
+        </label>
+        <div class="row">
+          <label class="w-50">Will QoS
+            <select id="willQos"><option>0</option><option>1</option><option>2</option></select>
+          </label>
+          <label class="check w-50">
+            <input id="willRetain" type="checkbox"> Will retain
+          </label>
+        </div>
+      </details>
+
+      <div class="row actions">
+        <button id="btnConnect" class="primary">Connect</button>
+        <button id="btnDisconnect" class="ghost" disabled>Disconnect</button>
+      </div>
+      <p class="error" id="connError" hidden></p>
+    </div>
+
+    <div class="card">
+      <h2>Saved profiles</h2>
+      <p class="hint">Stored in this browser's localStorage only. Passwords are saved as-is —
+        avoid this for production credentials on a shared machine.</p>
+      <div class="row">
+        <input id="profileName" type="text" placeholder="profile name" class="w-70" autocomplete="off">
+        <button id="btnSaveProfile" class="ghost w-30" type="button">Save</button>
+      </div>
+      <ul id="profileList" class="profiles"></ul>
+    </div>
+  </section>
+
+  <!-- ================= MIDDLE COLUMN: SUB & PUB ================= -->
+  <section class="col col-mid">
+    <div class="card">
+      <h2>Subscribe</h2>
+      <div class="row">
+        <label class="w-70">Topic
+          <input id="subTopic" type="text" placeholder="sensor/# or sensor/+/temp" autocomplete="off">
+        </label>
+        <label class="w-30">QoS
+          <select id="subQos"><option>0</option><option>1</option><option>2</option></select>
+        </label>
+      </div>
+      <button id="btnSubscribe" class="primary full" disabled>Subscribe</button>
+      <ul id="subList" class="subs"></ul>
+    </div>
+
+    <div class="card">
+      <h2>Publish</h2>
+      <label>Topic
+        <input id="pubTopic" type="text" placeholder="sensor/temp" autocomplete="off">
+      </label>
+      <label>Payload
+        <textarea id="pubPayload" rows="6" placeholder='plain text or {"temp": 28.5}'></textarea>
+      </label>
+      <div class="row">
+        <label class="w-30">QoS
+          <select id="pubQos"><option>0</option><option selected>1</option><option>2</option></select>
+        </label>
+        <label class="check w-30"><input id="pubRetain" type="checkbox"> Retain</label>
+        <button id="btnFormatJson" class="ghost w-40" type="button" title="Pretty-print the payload as JSON">Format JSON</button>
+      </div>
+      <button id="btnPublish" class="primary full" disabled>Publish</button>
+      <p class="error" id="pubError" hidden></p>
+    </div>
+  </section>
+
+  <!-- ================= RIGHT COLUMN: LOG ================= -->
+  <section class="col col-right">
+    <div class="card log-card">
+      <h2>Message log</h2>
+      <div class="row toolbar">
+        <input id="logFilter" type="text" placeholder="filter topic / payload" class="w-40" autocomplete="off">
+        <select id="logDirection" class="w-20">
+          <option value="all">all</option>
+          <option value="rx">RX only</option>
+          <option value="tx">TX only</option>
+        </select>
+        <label class="check w-20"><input id="logAutoscroll" type="checkbox" checked> follow</label>
+        <button id="btnPause" class="ghost w-10" type="button" title="Pause the view">pause</button>
+        <button id="btnClear" class="ghost w-10" type="button" title="Clear the log">clear</button>
+      </div>
+      <div class="row toolbar">
+        <button id="btnExport" class="ghost" type="button">Export JSON</button>
+        <span class="muted" id="logInfo"></span>
+      </div>
+      <ol id="log" class="log"></ol>
+    </div>
+  </section>
+</main>
+
+<script src="vendor/mqtt.min.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
