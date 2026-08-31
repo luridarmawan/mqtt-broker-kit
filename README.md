@@ -26,6 +26,8 @@ mqtt.sh / mqtt.ps1       # ad-hoc MQTT client through the container
 playground/              # browser-based MQTT tester
 data/                    # persistence (mosquitto.db) - bind mount
 log/                     # log file (when MQTT_LOG_TO_FILE=true)
+
+docs/ADR.md              # architecture decision records - why the design is the way it is
 ```
 
 ## Getting started
@@ -180,6 +182,8 @@ No need to install mosquitto-clients on the host — everything runs through the
 | `NGINX_IMAGE` | `nginx:1.29-alpine` | web server image |
 
 ## Design notes
+
+Every non-obvious decision in this repo — the trade-off it settled, and what it costs — is recorded as an ADR in [`docs/ADR.md`](docs/ADR.md): generated configuration, the regenerated password file, mosquitto 2.0/2.1 compatibility, the WebSocket-only playground, the vendored frontend, how the tests are run, and the `.gitkeep` pattern. Read it before changing any of them. The three that come up most often are below.
 
 ### Password file
 

@@ -120,3 +120,4 @@ Stack at a glance:
 **Decision.** Keep both directories in git through `.gitkeep`, and write the ignore rules as `data/*` plus `!data/.gitkeep` rather than a bare `data/`.
 
 **Consequences.** The pattern choice is not cosmetic: a bare `data/` excludes the directory itself, so the negation never applies and the folder is never committed. On Linux, Docker-created directories are owned by root — harmless here because the image entrypoint runs `chown -R mosquitto:mosquitto /mosquitto`, but the explicit layout also keeps the door open for switching to the long mount syntax with `create_host_path: false`, which refuses to start on a missing folder.
+
